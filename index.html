@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CARLOTT AİDAT 2027 - Aidat ve Elektrik Takip Sistemi</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #d0d7de;
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #0f4c81;
+      --accent-2: #1d4ed8;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --aidat-bg: #ffffff;
+      --elektrik-bg: #fffbeb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Giriş Ekranı */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: #f4f6f9;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .auth-title {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--accent);
+    }
+
+    .auth-sub {
+      margin: 0 0 18px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #eef2f6;
+      padding: 4px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover { opacity: 0.94; }
+
+    .btn-primary {
+      background: var(--accent-2);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: auto;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      width: auto;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .msg-error {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .msg-ok {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #15803d;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    /* Uygulama Ekranı */
+    .app-wrapper {
+      display: none;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .user-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-mudur {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+
+    .badge-patron {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+    }
+
+    .sync-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #15803d;
+      background: #f0fdf4;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #bbf7d0;
+    }
+
+    .sync-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .stat-card strong {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    /* Kategori Sekmeleri */
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cat-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .cat-btn:hover {
+      color: var(--text);
+      background: #f8fafc;
+    }
+
+    .cat-btn.active {
+      background: var(--accent-2);
+      color: #ffffff;
+      border-color: var(--accent-2);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filters input, .filters select {
+      width: auto;
+      min-width: 170px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 70vh;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1280px;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      z-index: 3;
+      font-weight: 700;
+      border-bottom: 2px solid #cbd5e1;
+    }
+
+    thead th.sticky-col, tbody td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      background: #ffffff;
+      text-align: left;
+      font-weight: 700;
+      min-width: 145px;
+      color: #0f172a;
+    }
+
+    thead th.sticky-col-2, tbody td.sticky-col-2 {
+      position: sticky;
+      left: 145px;
+      z-index: 4;
+      background: #ffffff;
+      text-align: left;
+      min-width: 90px;
+      border-right: 2px solid #cbd5e1;
+    }
+
+    thead th.sticky-col, thead th.sticky-col-2 {
+      z-index: 5;
+      background: #f1f5f9;
+    }
+
+    tr.row-aidat td:not(.sticky-col):not(.sticky-col-2) {
+      background: var(--aidat-bg);
+    }
+
+    tr.row-elektrik td:not(.sticky-col):not(.sticky-col-2) {
+      background: var(--elektrik-bg);
+    }
+
+    tbody tr:hover td {
+      background: #f1f5f9 !important;
+    }
+
+    .cell-input {
+      width: 82px;
+      padding: 5px 6px;
+      font-size: 12px;
+      text-align: right;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .cell-input:focus {
+      border-color: var(--accent-2);
+      background: #eff6ff;
+    }
+
+    .cell-input[readonly] {
+      border-color: transparent;
+      background: transparent;
+      cursor: default;
+    }
+
+    .has-value {
+      border-color: #16a34a !important;
+      background: #f0fdf4 !important;
+      color: #15803d !important;
+      font-weight: 700;
+    }
+
+    .tag-aidat {
+      color: #0369a1;
+      font-weight: 700;
+    }
+
+    .tag-elektrik {
+      color: #b45309;
+      font-weight: 700;
+    }
+
+    .row-total {
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 12px; }
+      .brand h1 { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GİRİŞ / HESAP OLUŞTUR EKRANI -->
+  <div id="authScreen" class="auth-wrapper">
+    <div class="auth-
