@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CARLOTT AİDAT 2027</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; color: #111; margin: 0; padding: 16px; }
+    .box { max-width: 1500px; margin: 0 auto; background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .tabs, .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button { padding: 7px 12px; border: 1px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    input, select { padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; }
+    .table-wrap { overflow: auto; max-height: 70vh; border: 1px solid #ddd; }
+    table { width: 100%; border-collapse: collapse; min-width: 1200px; font-size: 13px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    th { background: #f1f5f9; position: sticky; top: 0; z-index: 2; }
+    .left { text-align: left; font-weight: 600; background: #fff; position: sticky; left: 0; z-index: 1; }
+    th.left { z-index: 3; background: #f1f5f9; }
+    .cell-inp { width: 72px; padding: 4px; text-align: right; border: 1px solid #d1d5db; border-radius: 4px; }
+    .has-val { background: #dcfce7; border-color: #22c55e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <h2 style="margin:0;">CARLOTT AİDAT 2027</h2>
+      <div>
+        <span id="roleLabel">Mod: Müdür</span>
+        <select id="roleSelect" onchange="changeRole()">
+          <option value="mudur">Müdür (Düzenleme)</option>
+          <option value="patron">Patron (İzleme)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="active" data-tab="all" onclick="setTab('all')">Tümü</button>
+      <button type="button" data-tab="ofis" onclick="setTab('ofis')">Ofisler + Çay Ocağı</button>
+      <button type="button" data-tab="depo" onclick="setTab('depo')">Depolar</button>
+      <button type="button" data-tab="dukkan" onclick="setTab('dukkan')">Dükkanlar</button>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="searchBox" placeholder="Birim ara..." oninput="renderTable()" />
+      <select id="kalemFilter" onchange="renderTable()">
+        <option value="all">Aidat + Elektrik</option>
+        <option value="aidat">Sadece Aidat</option>
+        <option value="elektrik">Sadece Elektrik</option>
+      </select>
+      <button type="button" onclick="exportCSV()">CSV İndir</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="left">Birim</th>
+            <th>Kalem</th>
+            <th>Oca</th><th>Şub</th><th>Mar</th><th>Nis</th><th>May</th><th>Haz</th>
+            <th>Tem</th><th>Ağu</th><th>Eyl</th><th>Eki</th><th>Kas</th><th>Ara</th>
+            <th>Toplam</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const MONTHS = ["oca","sub","mar","nis","may","haz","tem","agu","eyl","eki","kas","ara"];
+    const UNITS = [];
+
+    for (let i = 301; i <= 315; i++) UNITS.push({ id: "o_" + i, name: "Ofis " + i, tab: "ofis", types: ["aidat", "elektrik"] });
+    for (let i = 401; i <= 414; i++) UNITS.push({ id: "o_" + i, name: "Ofis " + i, tab: "ofis", types: ["aidat", "elektrik"] });
+    for (let i = 501; i <= 513; i++) UNITS.push({ id: "o_" + i, name: "Ofis " + i, tab: "ofis", types: ["aidat", "elektrik"] });
+    UNITS.push({ id: "cay", name: "Çay Ocağı", tab: "ofis", types: ["aidat", "elektrik"] });
+
+    const DEPOLAR = [
+      "-4 0 No Depo", "-4 1 No Depo", "-4 2 No Depo", "-4 3 No Depo",
+      "-4 4-5 No Depo", "-4 6-7 No Depo", "-4 8 No Depo", "-4 9 No Depo",
+      "-4 10 No Depo", "-4 11 No Depo", "Mescit Depo",
+      "-3 1 No Depo", "-3 2 No Depo", "-3 3 No Depo", "-3 4 No Depo", "-3 5 No Depo"
+    ];
+    DEPOLAR.forEach((name, idx) => UNITS.push({ id: "d_" + idx, name, tab: "depo", types: ["aidat"] }));
+
+    for (let i = 0; i <= 26; i++) {
+      UNITS.push({ id: "duk_" + i, name: i + " No Dükkan", tab: "dukkan", types: ["aidat"] });
+    }
+
+    let activeTab = "all";
+    let role = "mudur";
+    let data = JSON.parse(localStorage.getItem("carlott_sade_2027") || "{}");
+
+    function saveLocal() {
+      localStorage.setItem("carlott_sade_2027", JSON.stringify(data));
+    }
+
+    function changeRole() {
+      role = document.getElementById("roleSelect").value;
+      document.getElementById("roleLabel").textContent = "Mod: " + (role === "mudur" ? "Müdür" : "Patron");
+      renderTable();
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      renderTable();
+    }
+
+    function updateVal(uid, type, m, val) {
+      if (role !== "mudur") return;
+      const num = Number(String(val).replace(",", "."));
+      if (!data[uid]) data[uid] = {};
+      if (!data[uid][type]) data[uid][type] = {};
+      if (val.trim() === "" || Number.isNaN(num)) delete data[uid][type][m];
+      else data[uid][type][m] = num;
+      saveLocal();
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const kalem = document.getElementById("kalemFilter").value;
+      const tbody = document.getElementById("tbody");
+      let html = "";
+
+      for (const u of UNITS) {
+        if (activeTab !== "all" && u.tab !== activeTab) continue;
+        if (q && !u.name.toLowerCase().includes(q)) continue;
+
+        for (const t of u.types) {
+          if (kalem !== "all" && kalem !== t) continue;
+          let sum = 0;
+          let cols = "";
+          for (const m of MONTHS) {
+            const v = data?.[u.id]?.[t]?.[m];
+            const show = typeof v === "number" ? v : "";
+            if (show !== "") sum += Number(show);
+            const cls = show !== "" && Number(show) > 0 ? "cell-inp has-val" : "cell-inp";
+            const ro = role === "mudur" ? "" : "readonly";
+            cols += `<td><input type="text" class="${cls}" value="${show}" ${ro} onchange="updateVal('${u.id}','${t}','${m}',this.value)" /></td>`;
+          }
+          html += `<tr><td class="left">${u.name}</td><td>${t === "aidat" ? "Aidat" : "Elektrik"}</td>${cols}<td><strong>${sum.toLocaleString("tr-TR")} ₺</strong></td></tr>`;
+        }
+      }
+
+      tbody.innerHTML = html || `<tr><td colspan="15">Kayıt yok</td></tr>`;
+    }
+
+    function exportCSV() {
+      const lines = [["Birim","Kalem","Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara","Toplam"].join(";")];
+      for (const u of UNITS) {
+        for (const t of u.types) {
+          let sum = 0;
+          const row = MONTHS.map(m => {
+            const v = Number(data?.[u.id]?.[t]?.[m] || 0);
+            sum += v;
+            return v;
+          });
+          lines.push([u.name, t === "aidat" ? "Aidat" : "Elektrik", ...row, sum].join(";"));
+        }
+      }
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "CARLOTT_AIDAT_2027.csv";
+      a.click();
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
