@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CARLOTT AİDAT 2027</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f6f9;
+      color: #111827;
+    }
+    .auth-box {
+      max-width: 400px;
+      margin: 60px auto;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+    .auth-box h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      color: #1e3a8a;
+    }
+    .auth-box p {
+      margin: 0 0 18px 0;
+      font-size: 13px;
+      color: #4b5563;
+    }
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #374151;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+      background: #ffffff;
+      color: #111827;
+    }
+    .main-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .err-text {
+      margin-top: 10px;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+    .ok-text {
+      margin-top: 10px;
+      color: #15803d;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+    #appArea {
+      display: none;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .top-bar {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .top-bar h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #1e3a8a;
+    }
+    .top-bar small {
+      color: #4b5563;
+    }
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .pill-ok {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .btn-sm {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #111827;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-out {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .card span {
+      display: block;
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 4px;
+    }
+    .card strong {
+      font-size: 18px;
+      color: #111827;
+    }
+    .cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cat-btn {
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1f2937;
+      font-weight: bold;
+      font-size: 13px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .filter-bar {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #ffffff;
+      color: #111827;
+    }
+    .grid-box {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 70vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1250px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 5px 7px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f9fafb;
+      color: #111827;
+      z-index: 2;
+    }
+    .col-birim {
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      font-weight: bold;
+      text-align: left;
+      min-width: 140px;
+      z-index: 3;
+    }
+    .col-kalem {
+      position: sticky;
+      left: 140px;
+      background: #ffffff;
+      text-align: left;
+      min-width: 85px;
+      z-index: 3;
+      border-right: 2px solid #cbd5e1;
+    }
+    th.col-birim, th.col-kalem {
+      background: #f3f4f6;
+      z-index: 4;
+    }
+    .tr-elektrik td {
+      background: #fffbeb;
+    }
+    .tr-elektrik .col-birim, .tr-elektrik .col-kalem {
+      background: #fefce8;
+    }
+    .num-in {
+      width: 78px;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      text-align: right;
+      font-size: 12px;
+      background: #ffffff;
+      color: #111827;
+    }
+    .num-in[readonly] {
+      border-color: transparent;
+      background: transparent;
+    }
+    .num-filled {
+      border-color: #16a34a !important;
+      background: #f0fdf4 !important;
+      color: #15803d !important;
+      font-weight: bold;
+    }
+    .lbl-aidat { color: #0369a1; font-weight: bold; }
+    .lbl-elektrik { color: #b45309; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="authArea" class="auth-box">
+    <h1>CARLOTT AİDAT 2027</h1>
+    <p>Ofisler, Çay Ocağı, Depolar ve Dükkanlar</p>
+
+    <div class="tab-row">
+      <button type="button" id="btnShowLogin" class="tab-btn active" onclick="showTab('login')">Giriş Yap</button>
+      <button type="button" id="btnShowReg" class="tab-btn" onclick="showTab('reg')">Hesap Oluştur</button>
+    </div>
+
+    <form id="formLogin" onsubmit="doLogin(event)">
+      <div class="field">
+        <label>Kullanıcı Adı</label>
+        <input type="text" id="inLoginUser" required />
+      </div>
+      <div class="field">
+        <label>Şifre</label>
+        <input type="password" id="inLoginPass" required />
+      </div>
+      <button type="submit" class="main-btn">Giriş Yap</button>
+      <div id="errLogin" class="err-text"></div>
+    </form>
+
+    <form id="formReg" style="display:none;" onsubmit="doReg(event)">
+      <div class="field">
+        <label>Rol</label>
+        <select id="inRegRole">
+          <option value="mudur">Müdür (Giriş / Düzenleme)</option>
+          <option value="patron">Patron (Sadece İzleme)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Kullanıcı Adı (en az 3 harf)</label>
+        <input type="text" id="inRegUser" minlength="3" required />
+      </div>
+      <div class="field">
+        <label>Şifre (en az 3 karakter)</label>
+        <input type="text" id="inRegPass" minlength="3" required />
+      </div>
+      <button type="submit" class="main-btn">Hesap Oluştur ve Gir</button>
+      <div id="errReg" class="err-text"></div>
+      <div id="okReg" class="ok-text"></div>
+    </form>
+  </div>
+
+  <div id="appArea">
+    <div class="top-bar">
+      <div>
+        <h1>CARLOTT AİDAT 2027</h1>
+        <small>Ocak – Aralık
