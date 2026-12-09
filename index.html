@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027 İş Merkezi Aidat & Elektrik Takip Sistemi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Özel kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Sabit sol sütun gölgesi */
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background-color: inherit;
+        }
+        .sticky-col-header {
+            position: sticky;
+            left: 0;
+            z-index: 30;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+            }
+            .print-full {
+                overflow: visible !important;
+                max-height: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- Üst Bildirim (Toast) Alanı -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Rol / Giriş Seçim Ekranı (Başlangıçta veya Rol Değiştirince Açılır) -->
+    <div id="roleModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-fade-in">
+            <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 text-white">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Canlı Bulut Takip Sistemi</span>
+                        <h1 class="text-xl font-bold">2027 İş Merkezi Aidat & Elektrik</h1>
+                    </div>
+                </div>
+                <p class="text-sm text-slate-300 mt-1">301–315, 401–414 ve 501–513 (42 Ofis) Ortak Defter Paneli</p>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Ortak Çalışma Alanı / Firma Kodu</label>
+                    <input type="text" id="workspaceCodeInput" value="ISMERKEZI-2027" placeholder="Örn: ISMERKEZI-2027"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    <p class="text-xs text-slate-500 mt-1">Patron ve yönetici bilgisayarında aynı kod yazılı olduğunda veriler anında senkronize olur.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <!-- Yönetici Girişi -->
+                    <button onclick="selectRole('admin')" class="group text-left p-4 rounded-xl border-2 border-blue-600 bg-blue-50/60 hover:bg-blue-600 hover:text-white transition-all shadow-sm cursor-pointer">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="p-2 rounded-lg bg-blue-600 text-white group-hover:bg-white group-hover:text-blue-600 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 group-hover:bg-blue-500 group-hover:text-white">Tam Yetki</span>
+                        </div>
+                        <div class="font-bold text-base">Yönetici Girişi</div>
+                        <div class="text-xs text-slate-600 group-hover:text-blue-100 mt-1">Aidat tahsilatı, elektrik yükleme ve ofis düzenleme yapabilir.</div>
+                    </button>
+
+                    <!-- Patron İzleme Girişi -->
+                    <button onclick="selectRole('boss')" class="group text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-600 hover:bg-emerald-600 hover:text-white transition-all shadow-sm cursor-pointer">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="p-2 rounded-lg bg-emerald-100 text-emerald-700 group-hover:bg-white group-hover:text-emerald-600 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            </span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 group-hover:bg-emerald-500 group-hover:text-white">Canlı İzleme</span>
+                        </div>
+                        <div class="font-bold text-base">Patron Ekranı</div>
+                        <div class="text-xs text-slate-600 group-hover:text-emerald-100 mt-1">Kasa, tahsilat ve borç durumunu canlı izler (yanlışlıkla veri silinmez).</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ana Uygulama Konteyneri -->
+    <div id="appShell" class="min-h-screen flex flex-col hidden">
+        
+        <!-- Üst Navigasyon Barı -->
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shadow-inner">
+                        27
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="buildingTitleDisplay" class="font-bold text-base sm:text-lg leading-tight">İş Merkezi Aidat & Elektrik Takip</h1>
+                            <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30">2027 YILI</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                            <span id="syncIndicator" class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Canlı Bağlantı Aktif
+                            </span>
+                            <span>•</span>
+                            <span id="workspaceBadge" class="font-mono text-slate-300">ISMERKEZI-2027</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ Kontroller -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Aktif Rol Göstergesi -->
+                    <button onclick="openRoleModal()" id="roleBadgeBtn" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+                        <span id="roleDot" class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+                        <span id="roleLabel">Yönetici Modu</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"></path></svg>
+                    </button>
+
+                    <!-- Toplu Aidat / Ayarlar Butonu (Sadece Yönetici) -->
+                    <button onclick="openBulkModal()" id="bulkSetupBtn" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        <span>Toplu Aidat / Ayarlar</span>
+                    </button>
+
+                    <!-- Excel (CSV) İndir -->
+                    <button onclick="exportToCSV()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span class="hidden sm:inline">Excel İndir</span>
+                    </button>
+
+                    <!-- Yazdır -->
+                    <button onclick="window.print()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        <span class="hidden md:inline">Yazdır</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Patron İzleme Modu Uyarı Şeridi -->
+        <div id="readOnlyBanner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-center text-xs sm:text-sm text-emerald-800 font-medium no-print">
+            👁️ <strong>Patron / İzleme Modundasınız:</strong> Yönetici girişi yapıldığında tüm tahsilat ve elektrik kayıtları ekranınıza anında yansır. Veri girişi için sağ üstten <strong>Yönetici Modu</strong>'na geçebilirsiniz.
+        </div>
+
+        <!-- Ana İçerik -->
+        <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+            <!-- Üst İstatistik Kartları -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Kart 1: Tahsil Edilen Aidat -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">2027 Tahsil Edilen Aidat</span>
+                        <span class="p-2 rounded-xl bg-blue-50 text-blue-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </span>
+                    </div>
+                    <div id="statAidatCollected" class="text-2xl font-extrabold text-slate-900 mt-2">₺0</div>
+                    <div id="statAidatSub" class="text-xs text-slate-500 mt-1">Toplam tahakkuk: ₺0</div>
+                </div>
+
+                <!-- Kart 2: Tahsil Edilen Elektrik -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">2027 Tahsil Edilen Elektrik</span>
+                        <span class="p-2 rounded-xl bg-amber-50 text-amber-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </span>
+                    </div>
+                    <div id="statElecCollected" class="text-2xl font-extrabold text-slate-900 mt-2">₺0</div>
+                    <div id="statElecSub" class="text-xs text-slate-500 mt-1">Yüklenen toplam elektrik: ₺0</div>
+                </div>
+
+                <!-- Kart 3: Genel Kasa Toplamı -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Toplam Kasa (Aidat + Elektrik)</span>
+                        <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </span>
+                    </div>
+                    <div id="statTotalCash" class="text-2xl font-extrabold text-emerald-600 mt-2">₺0</div>
+                    <div id="statCashBreakdown" class="text-xs text-slate-500 mt-1">Nakit: ₺0 • Havale/EFT: ₺0</div>
+                </div>
+
+                <!-- Kart 4: Bekleyen Alacak (Borç) -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bekleyen Alacak (Kalan Borç)</span>
+                        <span class="p-2 rounded-xl bg-rose-50 text-rose-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </span>
+                    </div>
+                    <div id="statTotalDebt" class="text-2xl font-extrabold text-rose-600 mt-2">₺0</div>
+                    <div id="statDebtSub" class="text-xs text-slate-500 mt-1">Aidat borcu: ₺0 • Elektrik borcu: ₺0</div>
+                </div>
+            </div>
+
+            <!-- Filtre ve Görünüm Kontrol Barı -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                <!-- Sol: Görünüm Modu ve Kat Filtreleri -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Görünüm Değiştirici -->
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button onclick="setViewMode('matrix')" id="btnViewMatrix" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition cursor-pointer">
+                            📅 Yıllık Defter (Oca–Ara 2027)
+                        </button>
+                        <button onclick="setViewMode('monthly')" id="btnViewMonthly" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            📋 Aylık Detaylı Liste
+                        </button>
+                    </div>
+
+                    <div class="h-6 w-px bg-slate-200 hidden sm:block mx-1"></div>
+
+                    <!-- Kat Filtreleri -->
+                    <div class="inline-flex flex-wrap gap-1.5" id="floorFilterGroup">
+                        <button onclick="setFloorFilter('all')" data-floor="all" class="floor-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer">
+                            Tümü (42 Ofis)
+                        </button>
+                        <button onclick="setFloorFilter('3')" data-floor="3" class="floor-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                            3. Kat (301–315)
+                        </button>
+                        <button onclick="setFloorFilter('4')" data-floor="4" class="floor-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                            4. Kat (401–414)
+                        </button>
+                        <button onclick="setFloorFilter('5')" data-floor="5" class="floor-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+                            5. Kat (501–513)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sağ: Arama ve Durum Filtresi -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Aylık Görünümde Ay Seçici -->
+                    <select id="monthSelector" onchange="renderCurrentView()" class="hidden px-3 py-2 rounded-xl border border-slate-300 bg-blue-50 text-blue-900 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="0">Ocak 2027</option>
+                        <option value="1">Şubat 2027</option>
+                        <option value="2">Mart 2027</option>
+                        <option value="3">Nisan 2027</option>
+                        <option value="4">Mayıs 2027</option>
+                        <option value="5">Haziran 2027</option>
+                        <option value="6">Temmuz 2027</option>
+                        <option value="7">Ağustos 2027</option>
+                        <option value="8">Eylül 2027</option>
+                        <option value="9">Ekim 2027</option>
+                        <option value="10">Kasım 2027</option>
+                        <option value="11">Aralık 2027</option>
+                    </select>
+
+                    <!-- Durum Filtresi -->
+                    <select id="statusFilter" onchange="renderCurrentView()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="all">Durum: Tümü</option>
+                        <option value="has_debt">Borcu Olan Ofisler</option>
+                        <option value="paid_all">Borcu Olmayanlar</option>
+                    </select>
+
+                    <!-- Ofis / Firma Arama -->
+                    <div class="relative flex-1 sm:w-56">
+                        <input type="text" id="searchInput" oninput="renderCurrentView()" placeholder="Ofis no (301) veya firma ara..."
+                            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Renk Açıklamaları (Lejant) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-semibold text-slate-700">Hücre Rehberi:</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-400"></span> Ödendi</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-400"></span> Kısmi Ödendi</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-400"></span> Ödenmedi / Borçlu</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300"></span> Tutar Girilmedi</span>
+                </div>
+                <div class="text-slate-500">
+                    💡 İşlem yapmak istediğiniz ofisin <strong>Aidat</strong> veya <strong>Elektrik</strong> kutusuna tıklayın.
+                </div>
+            </div>
+
+            <!-- Yıllık Genel Defter Görünümü (Ocak - Aralık 2027) -->
+            <div id="matrixViewContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto max-h-[72vh] print-full">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead class="bg-slate-900 text-white sticky top-0 z-30">
+                            <tr>
+                                <th class="sticky-col-header bg-slate-900 py-3.5 px-4 font-bold border-b border-r border-slate-700 min-w-[210px]">
+                                    Ofis / Kiracı Firma
+                                </th>
+                                <th class="py-3.5 px-2.5 font-bold border-b border-r border-slate-700 text-center min-w-[75px] bg-slate-800">
+                                    Kalem
+                                </th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Ocak</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Şubat</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Mart</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Nisan</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Mayıs</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Haziran</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Temmuz</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Ağustos</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Eylül</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Ekim</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Kasım</th>
+                                <th class="py-3.5 px-2 font-bold border-b border-r border-slate-700 text-center min-w-[92px]">Aralık</th>
+                                <th class="py-3.5 px-3 font-bold border-b border-slate-700 text-right min-w-[115px] bg-slate-800">
+                                    Yıllık Kalan Borç
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrixTableBody" class="divide-y divide-slate-200">
+                            <!-- JavaScript ile dinamik oluşturulacak -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Aylık Detaylı Tahsilat Görünümü -->
+            <div id="monthlyViewContainer" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 id="monthlyHeaderTitle" class="font-bold text-base text-slate-900">Ocak 2027 Detaylı Tahsilat & Elektrik Listesi</h2>
+                        <p class="text-xs text-slate-500">Seçili aya ait tüm ofislerin Aidat ve Elektrik tahakkuk/ödeme kayıtları</p>
+                    </div>
+                    <div id="monthlySummaryBadges" class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <!-- Dinamik özet rozetler -->
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead class="bg-slate-800 text-white">
+                            <tr>
+                                <th class="py-3 px-4 font-bold border-r border-slate-700">Ofis</th>
+                                <th class="py-3 px-4 font-bold border-r border-slate-700">Kiracı / Firma Adı</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700 text-center">Kalem</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700 text-right">Tahakkuk (₺)</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700 text-right">Ödenen (₺)</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700 text-right">Kalan (₺)</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700 text-center">Durum</th>
+                                <th class="py-3 px-3 font-bold border-r border-slate-700">Ödeme Şekli / Tarih / Not</th>
+                                <th class="py-3 px-3 font-bold text-center no-print">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody" class="divide-y divide-slate-200">
+                            <!-- Dinamik doldurulacak -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: Aidat / Elektrik Hücre Düzenleme Penceresi -->
+    <div id="cellModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div id="cellModalHeader" class="px-6 py-4 bg-blue-600 text-white flex items-center justify-between">
+                <div>
+                    <span id="cellModalBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/20">AİDAT KAYDI</span>
+                    <h3 id="cellModalTitle" class="text-lg font-bold mt-1">Ofis 301 - Ocak 2027</h3>
+                </div>
+                <button onclick="closeCellModal()" class="p-1.5 rounded-lg hover:bg-white/20 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <form id="cellEditForm" onsubmit="saveCellEntry(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label id="dueAmountLabel" class="block text-xs font-bold text-slate-700 mb-1">Aidat Tutarı (₺)</label>
+                        <input type="number" step="0.01" min="0" id="inputDueAmount" required
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ödenen Tutar (₺)</label>
+                        <input type="number" step="0.01" min="0" id="inputPaidAmount" required
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Tek Tık Hızlı Doldurma Butonları -->
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="markFullPaidInForm()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer">
+                        ✓ Tamamı Ödendi Yap
+                    </button>
+                    <button type="button" onclick="markUnpaidInForm()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition cursor-pointer">
+                        Ödemeyi Sıfırla
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ödeme Şekli</label>
+                        <select id="inputPaymentMethod" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Havale/EFT">Havale / EFT</option>
+                            <option value="Nakit">Nakit</option>
+                            <option value="Kredi Kartı">Kredi Kartı</option>
+                            <option value="Mahsup">Mahsup / Diğer</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ödeme Tarihi</label>
+                        <input type="date" id="inputPaymentDate"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label id="noteFieldLabel" class="block text-xs font-bold text-slate-700 mb-1">Açıklama / Makbuz veya Sayaç Notu</label>
+                    <input type="text" id="inputNote" placeholder="Örn: Makbuz no 104 veya İlk/Son endeks..."
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeCellModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        Vazgeç
+                    </button>
+                    <button type="submit" id="saveCellBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition cursor-pointer">
+                        Kaydet ve Güncelle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Ofis Bilgisi Düzenleme Penceresi -->
+    <div id="officeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="officeModalTitle" class="text-base font-bold">Ofis 301 Bilgilerini Düzenle</h3>
+                <button onclick="closeOfficeModal()" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="saveOfficeInfo(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Kiracı / Firma Ünvanı</label>
+                    <input type="text" id="officeTenantInput" placeholder="Örn: Yılmaz Mühendislik Ltd. Şti."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Telefon / Yetkili Notu</label>
+                    <input type="text" id="officePhoneInput" placeholder="Örn: Ahmet Bey - 0532 000 00 00"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Sabit Aylık Aidat Tutarı (₺)</label>
+                    <input type="number" step="0.01" min="0" id="officeDefaultAidatInput"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="inline-flex items-center gap-2 mt-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="applyToAll2027Months" class="rounded text-blue-600">
+                        <span>Bu aidat tutarını bu ofisin 2027 yılı tüm aylarına (Oca–Ara) uygula</span>
+                    </label>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeOfficeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">İptal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Ofisi Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Toplu Aidat & Bina Ayarları -->
+    <div id="bulkModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">2027 Toplu Aidat Tanımlama & Bina Ayarları</h3>
+                    <p class="text-xs text-slate-400">Tüm ofislere tek seferde 2027 aylık aidat tutarı atayın</p>
+                </div>
+                <button onclick="closeBulkModal()" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">İş Merkezi / Bina Başlığı</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="buildingNameInput" placeholder="Örn: Merkez Plaza İş Merkezi"
+                            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="saveBuildingName()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
+                            Güncelle
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Toplu 2027 Aidat Borçlandırma</h4>
+                    <p class="text-xs text-blue-800">Seçtiğiniz kapsamdaki ofislerin Ocak–Aralık 2027 aidat tutarlarını tek tıkla tanımlayabilirsiniz. Mevcut yapılmış ödemeler korunur.</p>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Aylık Aidat Tutarı (₺)</label>
+                            <input type="number" step="0.01" min="0" id="bulkAidatAmount" placeholder="Örn: 2500"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Uygulanacak Kat</label>
+                            <select id="bulkTargetFloor" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                <option value="all">Tüm Ofisler (42 Ofis)</option>
+                                <option value="3">Sadece 3. Kat (301–315)</option>
+                                <option value="4">Sadece 4. Kat (401–414)</option>
+                                <option value="5">Sadece 5. Kat (501–513)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="applyBulkAidat()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        2027 Yılı (Ocak–Aralık) Aidatlarını Uygula
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK ve Uygulama Mantığı -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Ortam Değişkenleri ve Firebase Başlatma
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'is-merkezi-aidat-2027';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let unsubscribeOffices = null;
+        let unsubscribeSettings = null;
+
+        // Sabitler: Aylar ve Ofis Listesi
+        const MONTHS_TR = [
+            "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+            "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
+        ];
+
+        // 301-315 (15), 401-414 (14), 501-513 (13) => Toplam 42 Ofis
+        function generateDefaultOfficeList() {
+            const list = [];
+            for (let n = 301; n <= 315; n++) list.push({ id: String(n), floor: "3" });
+            for (let n = 401; n <= 414; n++) list.push({ id: String(n), floor: "4" });
+            for (let n = 501; n <= 513; n++) list.push({ id: String(n), floor: "5" });
+            return list;
+        }
+
+        const DEFAULT_OFFICES = generateDefaultOfficeList();
+
+        // Uygulama Durumu (State)
+        let state = {
+            role: 'admin', // 'admin' veya 'boss'
+            workspaceCode: 'ISMERKEZI-2027',
+            buildingName: 'İş Merkezi Aidat & Elektrik Takip',
+            viewMode: 'matrix', // 'matrix' veya 'monthly'
+            floorFilter: 'all',
+            officesData: {}, // { "301": { id: "301", floor: "3", tenant: "", phone: "", defaultAidat: 0, months: { "0": { aidat: {...}, elektrik: {...} } } } }
+            editingTarget: null, // { officeId, monthIdx, type: 'aidat' | 'elektrik' }
+            editingOfficeId: null
+        };
+
+        // Boş ay şablonu oluşturucu
+        function createEmptyMonthData(defaultAidat = 0) {
+            return {
+                aidat: {
+                    due: Number(defaultAidat) || 0,
+                    paid: 0,
+                    method: 'Havale/EFT',
+                    date: '',
+                    note: ''
+                },
+                elektrik: {
+                    due: 0,
+                    paid: 0,
+                    method: 'Havale/EFT',
+                    date: '',
+                    note: ''
+                }
+            };
+        }
+
+        // Tüm 42 ofis için varsayılan yapıyı bellekte hazırla
+        function ensureAllOfficesInitialized() {
+            DEFAULT_OFFICES.forEach(item => {
+                if (!state.officesData[item.id]) {
+                    const months = {};
+                    for (let m = 0; m < 12; m++) {
+                        months[String(m)] = createEmptyMonthData(0);
+                    }
+                    state.officesData[item.id] = {
+                        id: item.id,
+                        floor: item.floor,
+                        tenant: '',
+                        phone: '',
+                        defaultAidat: 0,
+                        months
+                    };
+                } else {
+                    // Eksik ay varsa tamamla
+                    if (!state.officesData[item.id].months) state.officesData[item.id].months = {};
+                    for (let m = 0; m < 12; m++) {
+                        const key = String(m);
+                        if (!state.officesData[item.id].months[key]) {
+                            state.officesData[item.id].months[key] = createEmptyMonthData(state.officesData[item.id].defaultAidat || 0);
+                        } else {
+                            if (!state.officesData[item.id].months[key].aidat) {
+                                state.officesData[item.id].months[key].aidat = createEmptyMonthData(0).aidat;
+                            }
+                            if (!state.officesData[item.id].months[key].elektrik) {
+                                state.officesData[item.id].months[key].elektrik = createEmptyMonthData(0).elektrik;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Toast Bildirim Fonksiyonu (alert() yerine)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white border-rose-700'
+                : type === 'info'
+                ? 'bg-slate-800 text-white border-slate-700'
+                : 'bg-emerald-600 text-white border-emerald-700';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 transition-all transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Para Formatlayıcı
+        function formatTL(val) {
+            const num = Number(val) || 0;
+            return '₺' + num.toLocaleString('tr-TR', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+        }
+
+        // Firebase Kimlik Doğrulama
+        async function initFirebaseAuth() {
+            if (!firebaseConfig) {
+                console.warn("Firebase yapılandırması bulunamadı, yerel demo modunda çalışıyor.");
+                ensureAllOfficesInitialized();
+                return false;
+            }
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                return true;
+            } catch (err) {
+                console.error("Firebase Auth Hatası:", err);
+                showToast("Bulut bağlantısı kurulurken hata oluştu.", "error");
+                return false;
+            }
+        }
+
+        // Firestore Canlı Dinleyicileri Başlat (RULE 1 & RULE 2 & RULE 3 uyumlu)
+        function startRealtimeSync() {
+            ensureAllOfficesInitialized();
+            renderAll();
+
+            if (!db || !currentUser) return;
+
+            if (unsubscribeOffices) unsubscribeOffices();
+            if (unsubscribeSettings) unsubscribeSettings();
+
+            // Ortak çalışma alanı kodunu temizle (path güvenliği için)
+            const wsSlug = state.workspaceCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'ISMERKEZI-2027';
+            document.getElementById('workspaceBadge').textContent = wsSlug;
+
+            // Public ortak koleksiyon yolu: /artifacts/{appId}/public/data/offices_{wsSlug}
+            const officesColRef = collection(db, 'artifacts', appId, 'public', 'data', `offices_${wsSlug}`);
+            const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${wsSlug}`, 'general');
+
+            // Ayarları canlı dinle
+            unsubscribeSettings = onSnapshot(settingsDocRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (data.buildingName) {
+                        state.buildingName = data.buildingName;
+                        document.getElementById('buildingTitleDisplay').textContent = state.buildingName;
+                    }
+                }
+            }, (error) => {
+                console.error("Ayarlar dinleme hatası:", error);
+            });
+
+            // Tüm ofisleri canlı dinle
+            unsubscribeOffices = onSnapshot(officesColRef, async (snapshot) => {
+                const syncEl = document.getElementById('syncIndicator');
+                syncEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Canlı Senkronize`;
+
+                if (snapshot.empty) {
+                    // İlk kurulumda 42 ofisi veritabanına yaz
+                    await seedInitialOfficesToFirestore(officesColRef);
+                } else {
+                    snapshot.forEach((docSnap) => {
+                        state.officesData[docSnap.id] = docSnap.data();
+                    });
+                    ensureAllOfficesInitialized();
+                    renderAll();
+                }
+            }, (error) => {
+                console.error("Ofis verileri dinleme hatası:", error);
+                const syncEl = document.getElementById('syncIndicator');
+                syncEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span> Bağlantı Hatası`;
+            });
+        }
+
+        // İlk kez açılan çalışma alanı için 42 ofisi toplu oluştur
+        async function seedInitialOfficesToFirestore(officesColRef) {
+            if (!db || !currentUser) return;
+            try {
+                const batch = writeBatch(db);
+                DEFAULT_OFFICES.forEach(item => {
+                    const months = {};
+                    for (let m = 0; m < 12; m++) {
+                        months[String(m)] = createEmptyMonthData(0);
+                    }
+                    const officeObj = {
+                        id: item.id,
+                        floor: item.floor,
+                        tenant: '',
+                        phone: '',
+                        defaultAidat: 0,
+                        months
+                    };
+                    state.officesData[item.id] = officeObj;
+                    const docRef = doc(officesColRef, item.id);
+                    batch.set(docRef, officeObj);
+                });
+                await batch.commit();
+            } catch (err) {
+                console.error("İlk ofis kayıtları oluşturulurken hata:", err);
+            }
+        }
+
+        // Tek bir ofisi Firestore'a kaydet
+        async function persistOfficeToCloud(officeId) {
+            const officeObj = state.officesData[officeId];
+            if (!officeObj) return;
+
+            renderAll();
+
+            if (!db || !currentUser) {
+                showToast(`Ofis ${officeId} yerel olarak güncellendi.`);
+                return;
+            }
+
+            try {
+                const wsSlug = state.workspaceCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'ISMERKEZI-2027';
+                const officeDocRef = doc(db, 'artifacts', appId, 'public', 'data', `offices_${wsSlug}`, officeId);
+                await setDoc(officeDocRef, officeObj);
+            } catch (err) {
+                console.error("Kaydetme hatası:", err);
+                showToast("Buluta kaydedilirken hata oluştu!", "error");
+            }
+        }
+
+        // Rol Seçimi (Yönetici veya Patron)
+        window.selectRole = function(role) {
+            const codeInput = document.getElementById('workspaceCodeInput').value.trim();
+            if (!codeInput) {
+                showToast("Lütfen bir ortak çalışma alanı kodu girin.", "error");
+                return;
+            }
+            state.workspaceCode = codeInput.toUpperCase();
+            state.role = role;
+
+            document.getElementById('roleModal').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+
+            updateRoleUI();
+            startRealtimeSync();
+            showToast(role === 'admin' ? "Yönetici modunda giriş yapıldı." : "Patron (Canlı İzleme) modunda açıldı.", "info");
+        };
+
+        window.openRoleModal = function() {
+            document.getElementById('workspaceCodeInput').value = state.workspaceCode;
+            document.getElementById('roleModal').classList.remove('hidden');
+        };
+
+        function updateRoleUI() {
+            const isAdmin = state.role === 'admin';
+            const roleLabel = document.getElementById('roleLabel');
+            const roleDot = document.getElementById('roleDot');
+            const bulkBtn = document.getElementById('bulkSetupBtn');
+            const readOnlyBanner = document.getElementById('readOnlyBanner');
+
+            if (isAdmin) {
+                roleLabel.textContent = "Yönetici Modu (Düzenleme Açık)";
+                roleDot.className = "w-2.5 h-2.5 rounded-full bg-blue-400";
+                bulkBtn.classList.remove('hidden');
+                readOnlyBanner.classList.add('hidden');
+            } else {
+                roleLabel.textContent = "Patron Modu (Salt Okunur)";
+                roleDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+                bulkBtn.classList.add('hidden');
+                readOnlyBanner.classList.remove('hidden');
+            }
+        }
+
+        // Görünüm ve Filtre Kontrolleri
+        window.setViewMode = function(mode) {
+            state.viewMode = mode;
+            const btnMatrix = document.getElementById('btnViewMatrix');
+            const btnMonthly = document.getElementById('btnViewMonthly');
+            const matrixContainer = document.getElementById('matrixViewContainer');
+            const monthlyContainer = document.getElementById('monthlyViewContainer');
+            const monthSelector = document.getElementById('monthSelector');
+
+            if (mode === 'matrix') {
+                btnMatrix.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition cursor-pointer";
+                btnMonthly.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+                matrixContainer.classList.remove('hidden');
+                monthlyContainer.classList.add('hidden');
+                monthSelector.classList.add('hidden');
+            } else {
+                btnMonthly.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition cursor-pointer";
+                btnMatrix.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+                matrixContainer.classList.add('hidden');
+                monthlyContainer.classList.remove('hidden');
+                monthSelector.classList.remove('hidden');
+            }
+            renderCurrentView();
+        };
+
+        window.setFloorFilter = function(floor) {
+            state.floorFilter = floor;
+            document.querySelectorAll('.floor-btn').forEach(btn => {
+                if (btn.dataset.floor === floor) {
+                    btn.className = "floor-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer";
+                } else {
+                    btn.className = "floor-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer";
+                }
+            });
+            renderCurrentView();
+        };
+
+        // Filtrelenmiş ofis listesini getir
+        function getFilteredOffices() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            return DEFAULT_OFFICES.map(item => state.officesData[item.id]).filter(office => {
+                if (!office) return false;
+
+                // Kat filtresi
+                if (state.floorFilter !== 'all' && office.floor !== state.floorFilter) {
+                    return false;
+                }
+
+                // Arama filtresi
+                if (search) {
+                    const matchId = office.id.toLowerCase().includes(search);
+                    const matchTenant = (office.tenant || '').toLowerCase().includes(search);
+                    if (!matchId && !matchTenant) return false;
+                }
+
+                // Borç durumu filtresi
+                if (statusFilter !== 'all') {
+                    const yearlyDebt = calculateOfficeYearlyDebt(office);
+                    if (statusFilter === 'has_debt' && yearlyDebt <= 0) return false;
+                    if (statusFilter === 'paid_all' && yearlyDebt > 0) return false;
+                }
+
+                return true;
+            });
+        }
+
+        // Bir ofisin 2027 yılı toplam kalan borcu (Aidat + Elektrik)
+        function calculateOfficeYearlyDebt(office) {
+            let totalDebt = 0;
+            for (let m = 0; m < 12; m++) {
+                const mData = office.months[String(m)];
+                if (!mData) continue;
+                const aDebt = Math.max(0, (Number(mData.aidat.due) || 0) - (Number(mData.aidat.paid) || 0));
+                const eDebt = Math.max(0, (Number(mData.elektrik.due) || 0) - (Number(mData.elektrik.paid) || 0));
+                totalDebt += (aDebt + eDebt);
+            }
+            return totalDebt;
+        }
+
+        // Üst İstatistik Kartlarını Güncelle
+        function updateDashboardStats() {
+            let aidatDueTotal = 0;
+            let aidatPaidTotal = 0;
+            let elecDueTotal = 0;
+            let elecPaidTotal = 0;
+            let cashTotal = 0;
+            let bankTotal = 0;
+
+            DEFAULT_OFFICES.forEach(item => {
+                const office = state.officesData[item.id];
+                if (!office || !office.months) return;
+
+                for (let m = 0; m < 12; m++) {
+                    const mData = office.months[String(m)];
+                    if (!mData) continue;
+
+                    const aDue = Number(mData.aidat.due) || 0;
+                    const aPaid = Number(mData.aidat.paid) || 0;
+                    const eDue = Number(mData.elektrik.due) || 0;
+                    const ePaid = Number(mData.elektrik.paid) || 0;
+
+                    aidatDueTotal += aDue;
+                    aidatPaidTotal += aPaid;
+                    elecDueTotal += eDue;
+                    elecPaidTotal += ePaid;
+
+                    if (aPaid > 0) {
+                        if (mData.aidat.method === 'Nakit') cashTotal += aPaid;
+                        else bankTotal += aPaid;
+                    }
+                    if (ePaid > 0) {
+                        if (mData.elektrik.method === 'Nakit') cashTotal += ePaid;
+                        else bankTotal += ePaid;
+                    }
+                }
+            });
+
+            const totalCollected = aidatPaidTotal + elecPaidTotal;
+            const aidatDebt = Math.max(0, aidatDueTotal - aidatPaidTotal);
+            const elecDebt = Math.max(0, elecDueTotal - elecPaidTotal);
+            const totalDebt = aidatDebt + elecDebt;
+
+            document.getElementById('statAidatCollected').textContent = formatTL(aidatPaidTotal);
+            document.getElementById('statAidatSub').textContent = `2027 toplam aidat tahakkuku: ${formatTL(aidatDueTotal)}`;
+
+            document.getElementById('statElecCollected').textContent = formatTL(elecPaidTotal);
+            document.getElementById('statElecSub').textContent = `2027 toplam elektrik yüklemesi: ${formatTL(elecDueTotal)}`;
+
+            document.getElementById('statTotalCash').textContent = formatTL(totalCollected);
+            document.getElementById('statCashBreakdown').textContent = `Nakit: ${formatTL(cashTotal)} • Havale/Kart: ${formatTL(bankTotal)}`;
+
+            document.getElementById('statTotalDebt').textContent = formatTL(totalDebt);
+            document.getElementById('statDebtSub').textContent = `Aidat borcu: ${formatTL(aidatDebt)} • Elektrik borcu: ${formatTL(elecDebt)}`;
+        }
+
+        // Hücre renk ve metin durumu belirleyici
+        function getCellVisualState(entry, type) {
+            const due = Number(entry.due) || 0;
+            const paid = Number(entry.paid) || 0;
+
+            if (due === 0 && paid === 0) {
+                return {
+                    bgClass: 'bg-slate-50/70 hover:bg-slate-100 text-slate-400 border-slate-200/70',
+                    topText: '—',
+                    subText: type === 'elektrik' ? 'Yüklenmedi' : 'Girilmedi'
+                };
+            }
+            if (paid >= due && due > 0) {
+                return {
+                    bgClass: 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-200',
+                    topText: formatTL(paid),
+                    subText: '✓ Ödendi'
+                };
+            }
+            if (paid > 0 && paid < due) {
+                return {
+                    bgClass: 'bg-amber-50/90 hover:bg-amber-100 text-amber-900 border-amber-300',
+                    topText: `${formatTL(paid)} / ${formatTL(due)}`,
+                    subText: `Kalan: ${formatTL(due - paid)}`
+                };
+            }
+            // paid === 0 && due > 0
+            return {
+                bgClass: 'bg-rose-50/90 hover:bg-rose-100 text-rose-900 border-rose-200',
+                topText: formatTL(due),
+                subText: 'Ödenmedi'
+            };
+        }
+
+        // Yıllık Matris Tablosunu Çiz (Her ofis için Aidat + Elektrik satırı)
+        function renderMatrixTable() {
+            const tbody = document.getElementById('matrixTableBody');
+            const filtered = getFilteredOffices();
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="15" class="py-10 text-center text-slate-500 font-medium">Arama kriterine uygun ofis bulunamadı.</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            let lastFloor = null;
+
+            filtered.forEach((office) => {
+                // Kat ayırıcı başlık satırı
+                if (office.floor !== lastFloor) {
+                    lastFloor = office.floor;
+                    html += `
+                        <tr class="bg-slate-200/80 border-y border-slate-300">
+                            <td colspan="15" class="py-1.5 px-4 font-extrabold text-[11px] uppercase tracking-wider text-slate-700">
+                                🏢 ${office.floor}. Kat Ofisleri
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                const yearlyDebt = calculateOfficeYearlyDebt(office);
+                const tenantDisplay = office.tenant ? office.tenant : '<span class="text-slate-400 italic">Kiracı adı girilmedi</span>';
+                const editOfficeBtn = state.role === 'admin'
+                    ? `<button onclick="openOfficeModal('${office.id}')" title="Ofis bilgisini düzenle" class="no-print p-1 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                       </button>`
+                    : '';
+
+                // SATIR 1: AİDAT SATIRI
+                html += `<tr class="bg-white group">`;
+                html += `
+                    <td rowspan="2" class="sticky-col bg-white group-hover:bg-slate-50/80 py-2.5 px-4 border-r border-b-2 border-slate-300 align-top">
+                        <div class="flex items-start justify-between gap-1">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-slate-900 text-white font-extrabold text-xs">
+                                        ${office.id}
+                                    </span>
+                                    ${office.defaultAidat > 0 ? `<span class="text-[11px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Aidat: ${formatTL(office.defaultAidat)}</span>` : ''}
+                                </div>
+                                <div class="font-semibold text-slate-800 text-xs mt-1.5 line-clamp-1">${tenantDisplay}</div>
+                                ${office.phone ? `<div class="text-[11px] text-slate-400 mt-0.5">${office.phone}</div>` : ''}
+                            </div>
+                            ${editOfficeBtn}
+                        </div>
+                    </td>
+                `;
+
+                // Kalem etiketi: Aidat
+                html += `
+                    <td class="py-2 px-2.5 border-r border-b border-slate-200 bg-blue-50/50 text-blue-800 font-bold text-center whitespace-nowrap">
+                        🏢 Aidat
+                    </td>
+                `;
+
+                // 12 Ay Aidat Hücreleri
+                for (let m = 0; m < 12; m++) {
+                    const entry = office.months[String(m)].aidat;
+                    const visual = getCellVisualState(entry, 'aidat');
+                    html += `
+                        <td onclick="openCellModal('${office.id}', ${m}, 'aidat')"
+                            title="${MONTHS_TR[m]} 2027 Aidat - Tıkla ve düzenle"
+                            class="py-1.5 px-2 border-r border-b border-slate-200 text-center cursor-pointer transition select-none ${visual.bgClass}">
+                            <div class="font-bold text-[11px] leading-tight">${visual.topText}</div>
+                            <div class="text-[10px] opacity-80 mt-0.5">${visual.subText}</div>
+                        </td>
+                    `;
+                }
+
+                // Yıllık Toplam Borç Sütunu (rowspan=2)
+                html += `
+                    <td rowspan="2" class="py-2.5 px-3 border-b-2 border-slate-300 text-right align-middle bg-slate-50/60">
+                        ${yearlyDebt > 0
+                            ? `<div class="font-extrabold text-rose-600 text-xs">${formatTL(yearlyDebt)}</div><div class="text-[10px] text-rose-500 font-medium">Kalan Borç</div>`
+                            : `<div class="font-bold text-emerald-600 text-xs">Borç Yok</div><div class="text-[10px] text-emerald-500">Temiz</div>`
+                        }
+                    </td>
+                `;
+                html += `</tr>`;
+
+                // SATIR 2: ELEKTRİK SATIRI
+                html += `<tr class="bg-slate-50/30 border-b-2 border-slate-300">`;
+                html += `
+                    <td class="py-2 px-2.5 border-r border-b-2 border-slate-300 bg-amber-50/60 text-amber-800 font-bold text-center whitespace-nowrap">
+                        ⚡ Elektrik
+                    </td>
+                `;
+
+                for (let m = 0; m < 12; m++) {
+                    const entry = office.months[String(m)].elektrik;
+                    const visual = getCellVisualState(entry, 'elektrik');
+                    html += `
+                        <td onclick="openCellModal('${office.id}', ${m}, 'elektrik')"
+                            title="${MONTHS_TR[m]} 2027 Elektrik - Tıkla ve düzenle"
+                            class="py-1.5 px-2 border-r border-b-2 border-slate-300 text-center cursor-pointer transition select-none ${visual.bgClass}">
+                            <div class="font-bold text-[11px] leading-tight">${visual.topText}</div>
+                            <div class="text-[10px] opacity-80 mt-0.5">${visual.subText}</div>
+                        </td>
+                    `;
+                }
+                html += `</tr>`;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        // Aylık Detaylı Tablo Görünümünü Çiz
+        function renderMonthlyTable() {
+            const monthIdx = Number(document.getElementById('monthSelector').value) || 0;
+            const monthName = MONTHS_TR[monthIdx];
+            document.getElementById('monthlyHeaderTitle').textContent = `${monthName} 2027 Detaylı Tahsilat & Elektrik Listesi`;
+
+            const filtered = getFilteredOffices();
+            const tbody = document.getElementById('monthlyTableBody');
+
+            let mAidatPaid = 0, mAidatDue = 0, mElecPaid = 0, mElecDue = 0;
+
+            let html = '';
+            filtered.forEach(office => {
+                const mData = office.months[String(monthIdx)];
+                const rows = [
+                    { type: 'aidat', label: '🏢 Aidat', badgeClass: 'bg-blue-100 text-blue-800', data: mData.aidat },
+                    { type: 'elektrik', label: '⚡ Elektrik', badgeClass: 'bg-amber-100 text-amber-800', data: mData.elektrik }
+                ];
+
+                rows.forEach((r, idx) => {
+                    const due = Number(r.data.due) || 0;
+                    const paid = Number(r.data.paid) || 0;
+                    const rem = Math.max(0, due - paid);
+
+                    if (r.type === 'aidat') { mAidatDue += due; mAidatPaid += paid; }
+                    else { mElecDue += due; mElecPaid += paid; }
+
+                    let statusBadge = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold">Girilmedi</span>`;
+                    if (due > 0 && paid >= due) statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">✓ Ödendi</span>`;
+                    else if (paid > 0 && paid < due) statusBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">Kısmi</span>`;
+                    else if (due > 0 && paid === 0) statusBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">Ödenmedi</span>`;
+
+                    const borderBottom = idx === 1 ? 'border-b-2 border-slate-300' : 'border-b border-slate-200';
+
+                    html += `<tr class="${idx === 0 ? 'bg-white' : 'bg-slate-50/40'} ${borderBottom} hover:bg-blue-50/30">`;
+                    if (idx === 0) {
+                        html += `
+                            <td rowspan="2" class="py-3 px-4 border-r border-b-2 border-slate-300 font-extrabold text-slate-900 align-middle">
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white">${office.id}</span>
+                            </td>
+                            <td rowspan="2" class="py-3 px-4 border-r border-b-2 border-slate-300 align-middle">
+                                <div class="font-bold text-slate-800">${office.tenant || '<span class="text-slate-400 italic">Kiracı girilmedi</span>'}</div>
+                                ${office.phone ? `<div class="text-[11px] text-slate-500">${office.phone}</div>` : ''}
+                            </td>
+                        `;
+                    }
+                    html += `
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-center">
+                            <span class="px-2 py-0.5 rounded-md font-bold ${r.badgeClass}">${r.label}</span>
+                        </td>
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-right font-semibold">${formatTL(due)}</td>
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-right font-bold text-emerald-700">${formatTL(paid)}</td>
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-right font-bold ${rem > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatTL(rem)}</td>
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-center">${statusBadge}</td>
+                        <td class="py-2.5 px-3 border-r border-slate-200 text-slate-600">
+                            ${paid > 0 ? `<span class="font-semibold text-slate-800">${r.data.method || ''}</span>` : ''}
+                            ${r.data.date ? ` • ${r.data.date}` : ''}
+                            ${r.data.note ? ` <span class="text-slate-500 italic">(${r.data.note})</span>` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 text-center no-print">
+                            <button onclick="openCellModal('${office.id}', ${monthIdx}, '${r.type}')"
+                                class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white font-bold transition cursor-pointer">
+                                ${state.role === 'admin' ? 'Düzenle' : 'Detay'}
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+            });
+
+            tbody.innerHTML = html || `<tr><td colspan="9" class="py-8 text-center text-slate-500">Kayıt bulunamadı.</td></tr>`;
+
+            document.getElementById('monthlySummaryBadges').innerHTML = `
+                <span class="px-3 py-1.5 rounded-xl bg-blue-100 text-blue-800">Aidat Tahsilat: ${formatTL(mAidatPaid)} / ${formatTL(mAidatDue)}</span>
+                <span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800">Elektrik Tahsilat: ${formatTL(mElecPaid)} / ${formatTL(mElecDue)}</span>
+            `;
+        }
+
+        window.renderCurrentView = function() {
+            if (state.viewMode === 'matrix') renderMatrixTable();
+            else renderMonthlyTable();
+        };
+
+        function renderAll() {
+            updateDashboardStats();
+            renderCurrentView();
+        }
+
+        // Hücre Düzenleme Modalı Açma
+        window.openCellModal = function(officeId, monthIdx, type) {
+            const office = state.officesData[officeId];
+            if (!office) return;
+
+            state.editingTarget = { officeId, monthIdx, type };
+            const entry = office.months[String(monthIdx)][type];
+            const isAidat = type === 'aidat';
+            const isAdmin = state.role === 'admin';
+
+            const header = document.getElementById('cellModalHeader');
+            const badge = document.getElementById('cellModalBadge');
+            const title = document.getElementById('cellModalTitle');
+            const dueLabel = document.getElementById('dueAmountLabel');
+            const noteLabel = document.getElementById('noteFieldLabel');
+            const saveBtn = document.getElementById('saveCellBtn');
+
+            header.className = isAidat
+                ? "px-6 py-4 bg-blue-600 text-white flex items-center justify-between"
+                : "px-6 py-4 bg-amber-600 text-white flex items-center justify-between";
+
+            badge.textContent = isAidat ? "🏢 AİDAT TAHAKKUK & TAHSİLAT" : "⚡ ELEKTRİK YÜKLEME & TAHSİLAT";
+            title.textContent = `Ofis ${officeId} — ${MONTHS_TR[monthIdx]} 2027`;
+            dueLabel.textContent = isAidat ? "Aidat Tutarı (₺)" : "Yüklenen Elektrik Tutarı (₺)";
+            noteLabel.textContent = isAidat ? "Açıklama / Makbuz No" : "Sayaç Endeks / Elektrik Notu";
+
+            document.getElementById('inputDueAmount').value = entry.due || 0;
+            document.getElementById('inputPaidAmount').value = entry.paid || 0;
+            document.getElementById('inputPaymentMethod').value = entry.method || 'Havale/EFT';
+            document.getElementById('inputPaymentDate').value = entry.date || new Date().toISOString().split('T')[0];
+            document.getElementById('inputNote').value = entry.note || '';
+
+            // Patron (Salt okunur) modundaysa inputları kilitle
+            const formInputs = document.querySelectorAll('#cellEditForm input, #cellEditForm select');
+            formInputs.forEach(el => el.disabled = !isAdmin);
+            saveBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+
+            const modal = document.getElementById('cellModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeCellModal = function() {
+            const modal = document.getElementById('cellModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.editingTarget = null;
+        };
+
+        window.markFullPaidInForm = function() {
+            if (state.role !== 'admin') return;
+            const due = Number(document.getElementById('inputDueAmount').value) || 0;
+            document.getElementById('inputPaidAmount').value = due;
+            if (!document.getElementById('inputPaymentDate').value) {
+                document.getElementById('inputPaymentDate').value = new Date().toISOString().split('T')[0];
+            }
+        };
+
+        window.markUnpaidInForm = function() {
+            if (state.role !== 'admin') return;
+            document.getElementById('inputPaidAmount').value = 0;
+        };
+
+        window.saveCellEntry = async function(e) {
+            e.preventDefault();
+            if (state.role !== 'admin' || !state.editingTarget) return;
+
+            const { officeId, monthIdx, type } = state.editingTarget;
+            const due = Number(document.getElementById('inputDueAmount').value) || 0;
+            const paid = Number(document.getElementById('inputPaidAmount').value) || 0;
+            const method = document.getElementById('inputPaymentMethod').value;
+            const date = document.getElementById('inputPaymentDate').value;
+            const note = document.getElementById('inputNote').value.trim();
+
+            state.officesData[officeId].months[String(monthIdx)][type] = {
+                due,
+                paid,
+                method,
+                date,
+                note
+            };
+
+            closeCellModal();
+            showToast(`Ofis ${officeId} - ${MONTHS_TR[monthIdx]} 2027 ${type === 'aidat' ? 'aidat' : 'elektrik'} kaydı güncellendi.`);
+            await persistOfficeToCloud(officeId);
+        };
+
+        // Ofis Bilgisi Düzenleme Modalı
+        window.openOfficeModal = function(officeId) {
+            if (state.role !== 'admin') return;
+            const office = state.officesData[officeId];
+            if (!office) return;
+
+            state.editingOfficeId = officeId;
+            document.getElementById('officeModalTitle').textContent = `Ofis ${officeId} (${office.floor}. Kat) Bilgileri`;
+            document.getElementById('officeTenantInput').value = office.tenant || '';
+            document.getElementById('officePhoneInput').value = office.phone || '';
+            document.getElementById('officeDefaultAidatInput').value = office.defaultAidat || 0;
+            document.getElementById('applyToAll2027Months').checked = false;
+
+            const modal = document.getElementById('officeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeOfficeModal = function() {
+            const modal = document.getElementById('officeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.editingOfficeId = null;
+        };
+
+        window.saveOfficeInfo = async function(e) {
+            e.preventDefault();
+            if (state.role !== 'admin' || !state.editingOfficeId) return;
+
+            const officeId = state.editingOfficeId;
+            const office = state.officesData[officeId];
+            const newDefaultAidat = Number(document.getElementById('officeDefaultAidatInput').value) || 0;
+            const applyAll = document.getElementById('applyToAll2027Months').checked;
+
+            office.tenant = document.getElementById('officeTenantInput').value.trim();
+            office.phone = document.getElementById('officePhoneInput').value.trim();
+            office.defaultAidat = newDefaultAidat;
+
+            if (applyAll) {
+                for (let m = 0; m < 12; m++) {
+                    office.months[String(m)].aidat.due = newDefaultAidat;
+                }
+            }
+
+            closeOfficeModal();
+            showToast(`Ofis ${officeId} bilgileri kaydedildi.`);
+            await persistOfficeToCloud(officeId);
+        };
+
+        // Toplu Aidat ve Bina Ayarları Modalı
+        window.openBulkModal = function() {
+            if (state.role !== 'admin') return;
+            document.getElementById('buildingNameInput').value = state.buildingName;
+            const modal = document.getElementById('bulkModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeBulkModal = function() {
+            const modal = document.getElementById('bulkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveBuildingName = async function() {
+            if (state.role !== 'admin') return;
+            const name = document.getElementById('buildingNameInput').value.trim();
+            if (!name) return;
+
+            state.buildingName = name;
+            document.getElementById('buildingTitleDisplay').textContent = name;
+            showToast("İş merkezi adı güncellendi.");
+
+            if (db && currentUser) {
+                const wsSlug = state.workspaceCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'ISMERKEZI-2027';
+                const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `settings_${wsSlug}`, 'general');
+                await setDoc(settingsDocRef, { buildingName: name }, { merge: true });
+            }
+        };
+
+        window.applyBulkAidat = async function() {
+            if (state.role !== 'admin') return;
+            const amount = Number(document.getElementById('bulkAidatAmount').value);
+            const targetFloor = document.getElementById('bulkTargetFloor').value;
+
+            if (isNaN(amount) || amount < 0) {
+                showToast("Lütfen geçerli bir aidat tutarı girin.", "error");
+                return;
+            }
+
+            const targetOffices = DEFAULT_OFFICES.filter(o => targetFloor === 'all' || o.floor === targetFloor);
+            targetOffices.forEach(item => {
+                const office = state.officesData[item.id];
+                office.defaultAidat = amount;
+                for (let m = 0; m < 12; m++) {
+                    office.months[String(m)].aidat.due = amount;
+                }
+            });
+
+            closeBulkModal();
+            renderAll();
+            showToast(`${targetOffices.length} ofisin 2027 (Ocak–Aralık) aidat tutarı ${formatTL(amount)} olarak tanımlandı.`);
+
+            if (db && currentUser) {
+                try {
+                    const wsSlug = state.workspaceCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'ISMERKEZI-2027';
+                    const officesColRef = collection(db, 'artifacts', appId, 'public', 'data', `offices_${wsSlug}`);
+                    const batch = writeBatch(db);
+                    targetOffices.forEach(item => {
+                        batch.set(doc(officesColRef, item.id), state.officesData[item.id]);
+                    });
+                    await batch.commit();
+                } catch (err) {
+                    console.error("Toplu güncelleme bulut hatası:", err);
+                }
+            }
+        };
+
+        // Excel (CSV) Dışa Aktarma
+        window.exportToCSV = function() {
+            const headers = [
+                "Ofis No", "Kat", "Kiraci Firma", "Kalem",
+                ...MONTHS_TR.map(m => `${m} Tahakkuk`),
+                ...MONTHS_TR.map(m => `${m} Odenen`),
+                "Yillik Kalan Borc"
+            ];
+
+            const rows = [headers.join(";")];
+
+            DEFAULT_OFFICES.forEach(item => {
+                const office = state.officesData[item.id];
+                if (!office) return;
+
+                ['aidat', 'elektrik'].forEach(type => {
+                    const label = type === 'aidat' ? 'Aidat' : 'Elektrik';
+                    const dues = [];
+                    const paids = [];
+                    let debt = 0;
+
+                    for (let m = 0; m < 12; m++) {
+                        const d = Number(office.months[String(m)][type].due) || 0;
+                        const p = Number(office.months[String(m)][type].paid) || 0;
+                        dues.push(d);
+                        paids.push(p);
+                        debt += Math.max(0, d - p);
+                    }
+
+                    const row = [
+                        office.id,
+                        `${office.floor}. Kat`,
+                        `"${(office.tenant || '').replace(/"/g, '""')}"`,
+                        label,
+                        ...dues,
+                        ...paids,
+                        debt
+                    ];
+                    rows.push(row.join(";"));
+                });
+            });
+
+            const csvContent = "\uFEFF" + rows.join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `2027_Is_Merkezi_Aidat_Elektrik_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("2027 Excel (CSV) raporu indirildi.");
+        };
+
+        // Başlangıçta Firebase Auth oturumunu hazırla
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initFirebaseAuth();
+        });
+    </script>
+</body>
+</html>
